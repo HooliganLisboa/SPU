@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <meta http-equiv="X-UA-Compatible" content="ie=edge"/>
+    <title>Cálculo de Indenização por Ocupação Irregular - v1.3.11 (Impressão Nativa Otimizada)</title>
+    <link rel="stylesheet" href="/sites/CalcIndeniz/Documentos%20Compartilhados/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.11.2/css/all.min.css"/>
+    
+    <style>
+        /* Estilos básicos de erro/loading */
+        .error {
+            color: #dc3545; background-color: #f8d7da; border: 1px solid #f5c6cb;
+            padding: 10px; border-radius: 4px; font-size: 0.9em; margin-top: 15px;
+            display: none; text-align: center;
+        }
+        .loading {
+            font-style: italic; color: #6c757d; font-size: 0.9em;
+            text-align: center; margin-top: 5px; display: block;
+        }
+        input.invalid-input, input.is-invalid {
+            border: 1px solid red !important;
+            box-shadow: 0 0 0 2px rgba(255, 0, 0, 0.25) !important;
+        }
+        .area-note {
+            font-weight: bold; color: red; text-align: center;
+            display: block; margin-top: 5px; font-size: 0.9em;
+        }
+        .info-text { font-size: 0.85em; color: #6c757d; margin-bottom: 8px; text-align: center; }
+        .info-warning { color: #B71C1C; font-weight: bold; margin-bottom: 15px; }
+        .container { max-width: 700px; margin: 20px auto; padding: 25px; border: 1px solid #ccc; border-radius: 8px; background-color: #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+
+        /* Estilos para Detalhamento do Cálculo */
+        #calculoDetalhado {
+            font-size: 0.95em; line-height: 1.4; max-height: 450px; overflow-y: auto;
+            background-color: #f8f9fa; padding: 15px; border: 1px solid #dee2e6;
+            border-radius: 4px; white-space: pre-wrap; margin-top: 15px; text-align: left;
+        }
+        .periodo-header {
+            font-weight: bold; background-color: #e9ecef; padding: 5px 8px; 
+            border-radius: 3px; margin-top: 8px; margin-bottom: 6px; 
+            display: block; font-size: 1em; 
+        }
+        .info-line { padding-left: 8px; margin-bottom: 3px; display: block; font-size: 0.9em; } 
+        .descartado { color: #dc3545; font-style: italic; padding-left: 8px; margin-bottom: 3px; display: block; font-size: 0.9em; } 
+        .correcao-falha { color: #ffc107; font-style: italic; padding-left: 8px; margin-bottom: 3px; display: block; font-size: 0.9em; } 
+        .valor-destaque { font-weight: bold; color: #0056b3; }
+        .formula-resultado { font-weight: bold; color: #198754; }
+        hr { margin: 10px 0; border: 0; border-top: 1px solid #ccc; } 
+
+        /* Estilos para Detalhes IPCA */
+        .detalhe-ipca { background-color: #f5f5f5; padding: 10px; margin: 8px 0 8px 8px; border-left: 3px solid #4CAF50; border-radius: 0 3px 3px 0; font-size: 0.85em;} 
+        .detalhe-ipca b { font-size: 0.9em; display: block; margin-bottom: 4px; } 
+        .detalhe-ipca table { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: 0.9em; }
+        .detalhe-ipca th, .detalhe-ipca td { border: 1px solid #ccc; padding: 4px 6px; text-align: center; vertical-align: middle; } 
+        .detalhe-ipca th { background-color: #e0e0e0; font-weight: bold; }
+        .detalhe-ipca .fator-final { text-align: right; margin-top: 8px; font-weight: bold; font-size: 0.9em; } 
+
+        /* Estilos para Inputs PVG Dinâmicos */
+        #pvgInputsContainer { margin-top: 20px; padding: 15px; background-color: #f8f9fa; border: 1px dashed #ccc; border-radius: 4px; }
+        .pvg-ano-grupo { display: flex; flex-wrap: wrap; align-items: center; margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid #eee; }
+        .pvg-ano-grupo label { margin-top: 0; width: 55%; flex-shrink: 0; font-size: 0.9em; padding-right: 10px; font-weight: normal; }
+        .pvg-ano-grupo input[type="number"] { width: 40%; }
+        .pvg-ano-grupo:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+
+        /* Estilos para Resultado Final */
+        #resultadoFinalIndenizacao {
+            text-align: center; font-weight: normal; background-color: #d1e7dd; border-color: #badbcc;
+            margin-top: 20px; padding: 15px; border: 1px solid; border-radius: 4px; display: none; 
+        }
+        #resultadoFinalIndenizacao strong { font-size: 1.3em; font-weight: bold; display: block; margin-bottom: 8px; color: #0a3622; } 
+        #resultadoFinalIndenizacao .valor-total { font-size: 1.3em; font-weight: bold; color: #198754; display: block; margin-bottom: 15px; } 
+
+        /* Ajustes gerais */
+        body { font-family: Arial, Helvetica, sans-serif; line-height: 1.5; padding: 0; background-color: #f4f4f4; font-size: 14px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; color: #333; margin-top: 12px; }
+        input[type="date"], input[type="number"] { width: 100%; padding: 10px; margin-bottom: 0; border: 1px solid #ccc; border-radius: 4px; font-size: 0.95rem; box-sizing: border-box; }
+        
+        /* === CABEÇALHO DA PÁGINA - ESTILOS AJUSTADOS CONFORME IMAGEM image_7b7baa.png === */
+        .simple-header-spu {
+            background-color: #fff; 
+            padding: 15px 0; /* Ajuste o padding vertical conforme necessário */
+            border-bottom: 1px solid #e0e0e0; 
+            margin-bottom: 20px;
+        }
+        .simple-header-spu .container { /* Este .container é o filho direto de .simple-header-spu */
+            /* max-width: 700px; /* Removido para que o alinhamento dependa do container da web part */
+            /* margin: 0 auto;  Removido */
+            /* padding: 0 15px; Removido */
+        }
+        .header-top-line {
+            display: flex; 
+            align-items: center; 
+            padding-bottom: 10px;
+            margin-bottom: 10px;
+            border-bottom: 1px solid #e0e0e0; 
+        }
+        .header-logo-text {
+            font-family: 'Segoe UI', Arial, sans-serif; 
+            font-weight: 600; /* Ajustado de 700 para 600 conforme imagem */
+            font-size: 2.5em;  /* Ajustado */
+            color: #3a3a3a;  /* Cor escura, não totalmente preta */
+            margin-right: 12px; /* Espaço antes da borda */
+            padding-right: 12px; 
+            border-right: 1px solid #d0d0d0; /* Linha vertical cinza mais clara */
+            line-height: 1; 
+        }
+        .header-ministry {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            font-size: 13px; /* Equivalente a 0.9em ou 1em dependendo da fonte base */
+            color: #595959; /* Cinza médio escuro */
+            line-height: 1.4; 
+            text-align: left;
+            padding-top: 1px; /* Ajuste fino vertical */
+        }
+        .header-title-main {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            font-size: 2em; 
+            font-weight: 600; 
+            color: #005a9e; /* Azul escuro SPU */
+            text-align: left; 
+            margin-bottom: 2px; /* Menor margem */
+            margin-top: 0; 
+        }
+        .header-subtitle-spu {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            font-size: 1em; 
+            color: #595959; /* Cinza médio escuro */
+            text-align: left; 
+            margin-bottom: 0px;
+        }
+        /* === FIM DOS AJUSTES DO CABEÇALHO === */
+
+        .back-link-wrapper { margin-bottom: 15px; }
+        .back-link { text-decoration: none; color: #007bff; font-size: 0.9em; }
+        .back-link:hover { text-decoration: underline; }
+        .back-link i { margin-right: 5px; }
+
+        /* Container e Botões de Exportação Melhorados */
+        #exportButtonsContainer {
+            display: none; 
+            flex-direction: row; 
+            justify-content: center; 
+            align-items: center;
+            gap: 15px; 
+            margin-top: 25px;
+            padding-bottom: 15px; 
+        }
+        
+        .export-button { 
+            padding: 10px 18px; 
+            font-size: 13px;    
+            font-weight: bold;
+            color: white;
+            border: none;
+            border-radius: 4px; 
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.2s ease, transform 0.1s ease;
+            min-width: 220px; 
+        }
+        .export-button:hover {
+            opacity: 0.85;
+        }
+        .export-button:active {
+            transform: translateY(1px);
+        }
+        .export-button i { 
+            margin-right: 10px; 
+            font-size: 1.1em; 
+        }
+
+        .export-button-xls {
+            background-color: #217346; 
+        }
+        .export-button-xls:hover {
+            background-color: #195936; 
+        }
+
+        .export-button-pdf { /* Botão de "Imprimir/Salvar como PDF" */
+            background-color: #007bff; 
+        }
+        .export-button-pdf:hover {
+            background-color: #0056b3; 
+        }
+
+        /* === INÍCIO DOS ESTILOS DE IMPRESSÃO === */
+        @media print {
+            /* Ocultar elementos da página que não devem ser impressos */
+            body > *:not(main), /* Esconde tudo no body exceto o main da calculadora */
+            main > *:not(.container), /* Dentro do main, esconde tudo exceto o .container da calculadora */
+            .back-link-wrapper,
+            form#ocupacaoForm > div:not(#resultadoFinalIndenizacao), 
+            form#ocupacaoForm > hr,
+            form#ocupacaoForm > button#prepararBtn,
+            button#calcFinalBtn, 
+            #exportButtonsContainer,
+            #loadingInfo,
+            #suiteBar, #s4-ribbonrow, .ms-HubNav, #spCommandBar, #spLeftNav, 
+            .ControlZone--controlZoneEmphasisBackground { /* Oculta a barra de ferramentas da web part */
+                display: none !important;
+                visibility: hidden !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                height: 0 !important;
+                overflow: hidden !important;
+            }
+
+            /* Elementos que queremos mostrar */
+            body, html, main, main > .container, header.simple-header-spu, header.simple-header-spu *, #resultadoFinalIndenizacao, #resultadoFinalIndenizacao * {
+                visibility: visible !important;
+                display: block !important; /* Garante que sejam renderizados como blocos */
+            }
+             main > .container > h2.calculator-title, main > .container > h2.calculator-title * {
+                visibility: visible !important;
+                display: block !important;
+            }
+
+
+            body, html {
+                background-color: #fff !important; margin: 0 !important; padding: 0 !important;
+                font-size: 10pt !important; color: #000 !important; width: auto !important; /* Largura automática para impressão */
+            }
+            
+            /* Container principal do conteúdo da calculadora (o que tem a borda no ecrã) */
+            main > .container {
+                max-width: 100% !important; width: 100% !important; 
+                margin: 0 auto !important; /* Centraliza se a página for mais larga */
+                padding: 10mm !important; 
+                border: none !important; 
+                box-shadow: none !important;
+                background-color: #fff !important;
+            }
+            
+            /* Cabeçalho da Calculadora na Impressão */
+            header.simple-header-spu {
+                border-bottom: 1px solid #888 !important;
+                padding-bottom: 8px !important; 
+                margin-bottom: 10px !important; 
+                text-align: left !important; /* Alinhamento geral do texto do header */
+            }
+            header.simple-header-spu .container { /* O .container DENTRO do seu header.simple-header-spu */
+                padding: 0 !important; margin:0 !important; max-width:none !important;
+                border: none !important; box-shadow: none !important;
+            }
+            header.simple-header-spu .header-top-line { 
+                display: flex !important; 
+                align-items: center !important;
+                border-bottom: 1px solid #ccc !important; 
+                padding-bottom: 5px !important; 
+                margin-bottom: 8px !important;
+            }
+            header.simple-header-spu .header-logo-text { 
+                font-size: 2em !important; /* Ajustado para impressão */
+                color: black !important; 
+                border-right: 1px solid #ccc !important; 
+                padding-right: 10px !important; 
+                margin-right:10px !important; 
+                font-family: Arial, sans-serif !important;
+            }
+            header.simple-header-spu .header-ministry { 
+                font-size: 0.85em !important; color: black !important; line-height:1.3 !important; 
+                font-family: Arial, sans-serif !important;
+            }
+            header.simple-header-spu .header-title-main { 
+                font-size: 1.5em !important; text-align: left !important; color: black !important; 
+                margin-top: 5px; font-weight:bold !important; 
+                font-family: Arial, sans-serif !important;
+            }
+            header.simple-header-spu .header-subtitle-spu { 
+                font-size: 1em !important; text-align: left !important; color: black !important;
+                font-family: Arial, sans-serif !important;
+            }
+            
+            /* Título da Calculadora (Indenização por Ocupação Irregular) */
+            main .container > h2.calculator-title {
+                text-align: left !important; 
+                font-size: 1.3em !important;
+                margin-bottom: 10px !important;
+                font-family: Arial, sans-serif !important;
+                padding-top: 10px !important; /* Espaço acima do título */
+            }
+
+            #resultadoFinalIndenizacao {
+                border: none !important; /* Sem borda no resultado para impressão */
+                padding: 0 !important; 
+                margin-top: 10px !important;
+            }
+            #resultadoFinalIndenizacao strong, 
+            #resultadoFinalIndenizacao .valor-total {
+                font-size: 1em !important; /* Ajustado para impressão */
+                text-align: left !important;
+                font-family: Arial, sans-serif !important;
+            }
+            #resultadoFinalIndenizacao .valor-total { margin-bottom: 8px !important; }
+
+            #calculoDetalhado {
+                max-height: none !important; overflow-y: visible !important; font-size: 8pt !important; 
+                line-height: 1.25 !important; white-space: pre-wrap !important; 
+                background-color: #fff !important; border: none !important; padding: 0 !important;
+                font-family: Arial, sans-serif !important;
+            }
+            #calculoDetalhado .periodo-header {
+                background-color: #f0f0f0 !important; font-size: 9pt !important;
+                padding: 3px !important; border: 1px solid #ccc; margin-top: 5px; margin-bottom: 3px;
+                font-family: Arial, sans-serif !important;
+            }
+            #calculoDetalhado .info-line, 
+            #calculoDetalhado .descartado, 
+            #calculoDetalhado .correcao-falha {
+                font-size: 8pt !important; padding-left: 5px !important;
+                border-bottom: 1px dotted #f0f0f0; margin-bottom: 1px; padding-bottom: 1px;
+                font-family: Arial, sans-serif !important;
+            }
+            #calculoDetalhado .descartado { color: #333 !important; } 
+            #calculoDetalhado .correcao-falha { color: #333 !important; font-style: italic; }
+
+            #calculoDetalhado .detalhe-ipca {
+                font-size: 7.5pt !important; border-left: 1px solid #ccc !important;
+                padding: 4px !important; margin: 4px 0 4px 4px !important; background-color: #fafafa !important;
+                font-family: Arial, sans-serif !important;
+            }
+            #calculoDetalhado .detalhe-ipca table, 
+            #calculoDetalhado .detalhe-ipca th, 
+            #calculoDetalhado .detalhe-ipca td {
+                border: 1px solid #ccc !important; font-size: inherit !important; padding: 1px !important;
+                font-family: Arial, sans-serif !important;
+            }
+            #calculoDetalhado .detalhe-ipca th { background-color: #e8e8e8 !important; }
+
+            .periodo-header, .detalhe-ipca, #resultadoFinalIndenizacao > strong, 
+            #resultadoFinalIndenizacao > .valor-total, .info-line {
+                page-break-inside: avoid !important;
+            }
+            .detalhe-ipca table { page-break-inside: auto !important; }
+            hr { border-top: 1px solid #888 !important; }
+
+            * { -webkit-print-color-adjust: exact !important; color-adjust: exact !important; box-shadow: none !important; }
+        }
+        /* === FIM DOS ESTILOS DE IMPRESSÃO === */
+    </style>
+</head>
+<body>
+
+    <header class="simple-header-spu">
+        <div class="container">
+            <div class="header-top-line">
+                <span class="header-logo-text">SPU</span>
+                <span class="header-ministry">
+                    Ministério da Gestão e da Inovação<br>em Serviços Públicos
+                </span>
+            </div>
+            <div class="header-title-main">Calculadoras da Fiscalização</div>
+            <div class="header-subtitle-spu">Secretaria do Patrimônio da União</div>
+        </div>
+    </header>
+    <main>
+        <div class="back-link-wrapper">
+            <a href="Calculadoras-de-Valores-Devidos-por-Ocupa%C3%A7%C3%A3o-Irregular.aspx" class="back-link"><i class="fas fa-arrow-left" aria-hidden="true"></i> Voltar para Seleção</a>
+        </div>
+
+        <div class="container">
+            <h2 class="calculator-title" style="text-align: center; margin-top:0; margin-bottom: 20px; font-weight: 600;">Indenização por Ocupação Irregular</h2>
+            <p class="info-text">
+                Informe as datas e a área. O cálculo considera os limites de <strong>prescrição (5 anos</strong> retroativos à data de ciência da Adm.)
+                e <strong>decadência (10 anos</strong> retroativos à data atual). Períodos anuais afetados por qualquer um desses limites serão desconsiderados.
+                Indenização (10% do VDP anual corrigido pelo IPCA) calculada integralmente por período iniciado e válido.
+            </p>
+            <p class="info-text info-warning">
+                Atenção: Para datas de ocupação anteriores a Julho/1994, o valor PVG informado pode precisar considerar
+                conversões prévias da moeda da época. A correção IPCA será aplicada sobre o valor informado.
+            </p>
+
+            <form id="ocupacaoForm">
+                <div class="br-input mb-3"> <label for="dataOcupacao">Data de ocupação:</label> <input id="dataOcupacao" type="date" required placeholder="dd/mm/aaaa"/> </div>
+                <div class="br-input mb-3"> <label for="dataCiencia">Data de ciência da Administração:</label> <input id="dataCiencia" type="date" required placeholder="dd/mm/aaaa"/> </div>
+                <div class="br-input mb-3"> <label for="dataDesocupacao">Data de desocupação (quando cabível):</label> <input id="dataDesocupacao" type="date" placeholder="dd/mm/aaaa"/> </div>
+                <hr class="my-4">
+                <div class="br-input mb-3"> <label for="areaOcupada">Área total ocupada (em m²):</label> <input type="number" id="areaOcupada" step="0.01" placeholder="Ex: 150.75" required/> <small class="area-note">(Havendo alteração da área ocupada, os cálculos deverão ser feitos separadamente)</small> </div>
+                
+                <button class="br-button primary mt-3 w-100" type="button" id="prepararBtn">Preparar Cálculo e Cadastrar PVG</button>
+
+                <div id="infoResultado" style="display: none;" class="mt-3 p-3 border rounded bg-light"></div>
+                <div id="errorMessage" class="error alert alert-danger" role="alert" style="display: none;"></div>
+                <div id="pvgInputsContainer" style="display: none;"></div>
+                
+                <div id="resultadoFinalIndenizacao" class="mt-4 p-3 border rounded" style="display: none;">
+                    </div>
+
+                <div id="exportButtonsContainer" style="display: none;">
+                    <button type="button" class="export-button export-button-xls" id="exportXLSBtn"><i class="fas fa-file-excel"></i> Exportar para XLS</button>
+                    <button type="button" class="export-button export-button-pdf" id="exportPDFBtn"><i class="fas fa-print"></i> Imprimir/Salvar como PDF</button>
+                </div>
+
+                <div id="loadingInfo" class="loading mt-3 text-center" style="display: none;"></div>
+            </form>
+        </div>
+    </main>
+
+<script>
+// Verifica se o script já foi inicializado
+if (typeof window.calculadoraIndenizacaoInicializada === 'undefined') {
+    window.calculadoraIndenizacaoInicializada = true; // Marca como inicializado
+
+    // --- Constantes e Elementos DOM ---
+    let infoResultadoDiv, pvgInputsContainer, resultadoFinalDiv, errorDiv, prepararBtn, dataOcupacaoInput, dataCienciaInput, dataDesocupacaoInput, areaOcupadaInput, loadingInfoDiv;
+    let exportButtonsContainer, exportXLSBtn, exportPDFBtn; 
+
+    try {
+        infoResultadoDiv = document.getElementById('infoResultado');
+        pvgInputsContainer = document.getElementById('pvgInputsContainer');
+        resultadoFinalDiv = document.getElementById('resultadoFinalIndenizacao');
+        errorDiv = document.getElementById('errorMessage');
+        prepararBtn = document.getElementById('prepararBtn');
+        dataOcupacaoInput = document.getElementById('dataOcupacao');
+        dataCienciaInput = document.getElementById('dataCiencia');
+        dataDesocupacaoInput = document.getElementById('dataDesocupacao');
+        areaOcupadaInput = document.getElementById('areaOcupada');
+        loadingInfoDiv = document.getElementById('loadingInfo');
+        
+        exportButtonsContainer = document.getElementById('exportButtonsContainer');
+        exportXLSBtn = document.getElementById('exportXLSBtn');
+        exportPDFBtn = document.getElementById('exportPDFBtn');
+
+        console.log("Elemento exportButtonsContainer:", exportButtonsContainer);
+        console.log("Elemento exportXLSBtn:", exportXLSBtn);
+        console.log("Elemento exportPDFBtn:", exportPDFBtn);
+
+        if (!infoResultadoDiv || !pvgInputsContainer || !resultadoFinalDiv || !errorDiv || !prepararBtn || !dataOcupacaoInput || !dataCienciaInput || !dataDesocupacaoInput || !areaOcupadaInput || !loadingInfoDiv || !exportButtonsContainer || !exportXLSBtn || !exportPDFBtn) {
+            throw new Error("Falha ao encontrar um ou mais elementos DOM essenciais (incluindo botões de exportação).");
+        }
+        console.log("DOM OK.");
+    } catch (domError) {
+        console.error("ERRO CRÍTICO DOM:", domError);
+        const tempErrorDiv = document.getElementById('errorMessage');
+        if(tempErrorDiv) {
+            tempErrorDiv.textContent = "Erro crítico na inicialização dos elementos da página: " + domError.message;
+            tempErrorDiv.style.display = 'block';
+            tempErrorDiv.className = 'error alert alert-danger';
+        } else {
+            alert("Erro crítico na inicialização: " + domError.message);
+        }
+    }
+    
+    const agora = new Date();
+    const DATA_ATUAL = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate());
+    console.log("Data atual (base decadência):", DATA_ATUAL.toLocaleDateString('pt-BR', {timeZone: 'America/Sao_Paulo'}));
+
+    // --- Funções Auxiliares ---
+    function exibirErro(mensagem) {
+        console.error("!!! exibirErro:", mensagem);
+        try {
+            if (errorDiv) {
+                errorDiv.textContent = "Erro: " + mensagem;
+                errorDiv.className = 'error alert alert-danger';
+                errorDiv.style.display = 'block';
+            }
+            if(infoResultadoDiv) infoResultadoDiv.style.display = 'none';
+            if(pvgInputsContainer) pvgInputsContainer.style.display = 'none';
+            if(resultadoFinalDiv) resultadoFinalDiv.style.display = 'none';
+            if(exportButtonsContainer) exportButtonsContainer.style.display = 'none';
+            if(loadingInfoDiv) loadingInfoDiv.style.display = 'none';
+            
+            if(prepararBtn) prepararBtn.disabled = false;
+            const bF = document.getElementById('calcFinalBtn');
+            if(bF) bF.disabled = false;
+            if(exportXLSBtn) exportXLSBtn.disabled = false;
+            if(exportPDFBtn) exportPDFBtn.disabled = false;
+
+            if(prepararBtn) prepararBtn.classList.remove('loading');
+            if(bF) bF.classList.remove('loading');
+        } catch (e) { console.error("Erro em exibirErro:", e); }
+    }
+
+    function limparErroEInfoBasico() {
+        try {
+            if(errorDiv) { errorDiv.textContent = ''; errorDiv.style.display = 'none'; }
+            if(resultadoFinalDiv) { resultadoFinalDiv.innerHTML = ''; resultadoFinalDiv.style.display = 'none'; }
+            if(exportButtonsContainer) exportButtonsContainer.style.display = 'none';
+            if(loadingInfoDiv) loadingInfoDiv.style.display = 'none';
+            document.querySelectorAll('.invalid-input, .is-invalid').forEach(el => {
+                el.classList.remove('invalid-input'); el.classList.remove('is-invalid');
+            });
+        } catch(e) { console.error("Erro limparErroEInfoBasico:", e); }
+    }
+    
+    function limparTudoAntesDePreparar() {
+        try {
+            limparErroEInfoBasico(); 
+            if(infoResultadoDiv) { infoResultadoDiv.innerHTML = ''; infoResultadoDiv.style.display = 'none'; }
+            if(pvgInputsContainer) { pvgInputsContainer.innerHTML = ''; pvgInputsContainer.style.display = 'none'; }
+        } catch(e) { console.error("Erro limparTudoAntesDePreparar:", e); }
+    }
+
+    function setLoading(isLoading, mensagem = 'Processando...') {
+        try {
+            if(loadingInfoDiv) {
+                loadingInfoDiv.textContent = mensagem;
+                loadingInfoDiv.style.display = isLoading ? 'block' : 'none';
+            }
+            const bF = document.getElementById('calcFinalBtn');
+            if(prepararBtn) prepararBtn.disabled = isLoading;
+            if (bF) bF.disabled = isLoading;
+            if(exportXLSBtn) exportXLSBtn.disabled = isLoading;
+            if(exportPDFBtn) exportPDFBtn.disabled = isLoading;
+
+            if(isLoading){
+                if(prepararBtn) prepararBtn.classList.add('loading');
+                if(bF) bF.classList.add('loading');
+            } else {
+                if(prepararBtn) prepararBtn.classList.remove('loading');
+                if(bF) bF.classList.remove('loading');
+            }
+        } catch(e) { console.error("Erro setLoading:", e); }
+    }
+
+    function formatYYYYMM(dateObj) { 
+        if (!dateObj || !(dateObj instanceof Date) || isNaN(dateObj.getTime())) { return null; }
+        try { const y = dateObj.getFullYear(); const m = (dateObj.getMonth() + 1).toString().padStart(2, '0'); return `${y}-${m}`; }
+        catch (e) { console.error("[formatYYYYMM] Erro:", e); return null; }
+    }
+    function formatDDMMYYYY(dateObj) { 
+        if (!dateObj || !(dateObj instanceof Date) || isNaN(dateObj.getTime())) { return 'N/A'; }
+        try { const d = dateObj.getDate().toString().padStart(2, '0'); const m = (dateObj.getMonth() + 1).toString().padStart(2, '0'); const y = dateObj.getFullYear(); return `${d}/${m}/${y}`; }
+        catch (e) { console.error("[formatDDMMYYYY] Erro:", e); return 'Erro Data'; }
+    }
+    function prepararCalculo() { 
+        console.log("--- prepararCalculo INICIADA (com Decadência) ---");
+        limparTudoAntesDePreparar(); setLoading(true, 'Preparando...');
+        let inputsCriados = false; const doStr = dataOcupacaoInput.value; const dcStr = dataCienciaInput.value; const areaStr = areaOcupadaInput.value;
+        let missingFields = [];
+        [dataOcupacaoInput, dataCienciaInput, areaOcupadaInput, dataDesocupacaoInput].forEach(el => el.classList.remove('is-invalid'));
+        if (!doStr) { missingFields.push("Data de ocupação"); dataOcupacaoInput.classList.add('is-invalid'); }
+        if (!dcStr) { missingFields.push("Data de ciência"); dataCienciaInput.classList.add('is-invalid'); }
+        if (!areaStr) { missingFields.push("Área"); areaOcupadaInput.classList.add('is-invalid'); }
+        if (missingFields.length > 0) { alert("Campos obrigatórios:\n- " + missingFields.join("\n- ")); setLoading(false); return; }
+        try {
+            const areaOcupada = parseFloat(areaStr); if (isNaN(areaOcupada) || areaOcupada <= 0) { areaOcupadaInput.classList.add('is-invalid'); throw new Error("Valor inválido para Área."); }
+            const doDate = new Date(doStr + 'T00:00:00'); const dcDate = new Date(dcStr + 'T00:00:00'); let ddDate = null; const ddStr = dataDesocupacaoInput.value; if (ddStr) { ddDate = new Date(ddStr + 'T00:00:00'); }
+            if (isNaN(doDate.getTime())) { dataOcupacaoInput.classList.add('is-invalid'); throw new Error("Formato inválido Data Ocupação."); }
+            if (isNaN(dcDate.getTime())) { dataCienciaInput.classList.add('is-invalid'); throw new Error("Formato inválido Data Ciência."); }
+            if (ddStr && isNaN(ddDate.getTime())) { dataDesocupacaoInput.classList.add('is-invalid'); throw new Error("Formato inválido Data Desocupação."); }
+            const hoje = DATA_ATUAL;
+            if (doDate >= hoje) { dataOcupacaoInput.classList.add('is-invalid'); throw new Error("Ocupação não pode ser hoje/futura."); }
+            if (dcDate >= hoje) { dataCienciaInput.classList.add('is-invalid'); throw new Error("Ciência não pode ser hoje/futura."); }
+            if (dcDate <= doDate) { dataCienciaInput.classList.add('is-invalid'); throw new Error("Ciência deve ser após ocupação."); }
+            if (ddDate) { if (ddDate > hoje) { ddDate = new Date(hoje); console.warn("Desocupação futura, usando data atual.");} if (ddDate <= doDate) { dataDesocupacaoInput.classList.add('is-invalid'); throw new Error("Desocupação deve ser após ocupação."); } }
+            const dataFimOriginal = ddDate ? ddDate : hoje; const effectiveEndDate = new Date(dataFimOriginal); effectiveEndDate.setHours(0,0,0,0);
+            const dcMenos5AnosDate = new Date(dcDate); dcMenos5AnosDate.setFullYear(dcMenos5AnosDate.getFullYear() - 5); dcMenos5AnosDate.setHours(0,0,0,0); if (isNaN(dcMenos5AnosDate.getTime())) { throw new Error("Erro cálculo corte prescrição (-5 anos)."); }
+            const hojeMenos10AnosDate = new Date(hoje); hojeMenos10AnosDate.setFullYear(hojeMenos10AnosDate.getFullYear() - 10); hojeMenos10AnosDate.setHours(0,0,0,0); if (isNaN(hojeMenos10AnosDate.getTime())) { throw new Error("Erro cálculo corte decadência (-10 anos)."); }
+            if (effectiveEndDate < doDate) { throw new Error(`Período análise inválido.`); }
+            let infoTxt = `<strong>Período de Ocupação Analisado:</strong> ${formatDDMMYYYY(doDate)} a ${formatDDMMYYYY(effectiveEndDate)} ${ddDate ? '(Desocupação)' : '(Atual)'}.<br>`;
+            infoTxt += `<strong>Data de ciência (Adm):</strong> ${formatDDMMYYYY(dcDate)}.<br>`; infoTxt += `↳ Data Corte Prescrição (Ciência - 5a): <strong>${formatDDMMYYYY(dcMenos5AnosDate)}</strong>.<br>`; infoTxt += `↳ Data Corte Decadência (Atual - 10a): <strong>${formatDDMMYYYY(hojeMenos10AnosDate)}</strong>.<br>`; infoTxt += `(Períodos anuais terminados ANTES de QUALQUER uma dessas datas de corte serão desconsiderados).`;
+            if(infoResultadoDiv) { infoResultadoDiv.innerHTML = infoTxt; infoResultadoDiv.style.display = 'block'; } else { throw new Error("Elemento infoResultadoDiv não encontrado."); }
+            console.log("Gerando inputs PVG (verificando prescrição e decadência)..."); pvgInputsContainer.innerHTML = '';
+            let periodIndex = 0; let currentPeriodStartDate = new Date(doDate); const generatedPvgYears = new Set(); let algumPeriodoValidoParaPvg = false;
+            while (currentPeriodStartDate < effectiveEndDate) {
+                periodIndex++; let currentPeriodFullEndDate = new Date(currentPeriodStartDate); currentPeriodFullEndDate.setFullYear(currentPeriodStartDate.getFullYear() + 1); currentPeriodFullEndDate.setDate(currentPeriodFullEndDate.getDate() - 1); currentPeriodFullEndDate.setHours(0,0,0,0);
+                const passouPrescricaoPrep = currentPeriodFullEndDate >= dcMenos5AnosDate; const passouDecadenciaPrep = currentPeriodFullEndDate >= hojeMenos10AnosDate; const considerarParaPvg = passouPrescricaoPrep && passouDecadenciaPrep;
+                if (considerarParaPvg) {
+                    algumPeriodoValidoParaPvg = true; const pvgCalendarYear = currentPeriodStartDate.getFullYear();
+                    if (!generatedPvgYears.has(pvgCalendarYear)) {
+                        generatedPvgYears.add(pvgCalendarYear); const inputId = `pvgAno_${pvgCalendarYear}`;
+                        const grupoDiv = document.createElement('div'); grupoDiv.className = 'pvg-ano-grupo br-input mb-3'; const label = document.createElement('label'); label.htmlFor = inputId; label.textContent = `PVG Ano ${pvgCalendarYear} (R$/m²):`;
+                        const input = document.createElement('input'); input.type = 'number'; input.id = inputId; input.step = '0.01'; input.placeholder = '0.00 / m²'; input.required = true;
+                        grupoDiv.appendChild(label); grupoDiv.appendChild(input); pvgInputsContainer.appendChild(grupoDiv); inputsCriados = true;
+                    }
+                } else { let motivos = []; if (!passouPrescricaoPrep) { motivos.push("prescrição"); } if (!passouDecadenciaPrep) { motivos.push("decadência"); } let motivoPrep = motivos.join(" e "); console.log(`Período ${periodIndex} (prep) descartado para PVG por ${motivoPrep}.`);}
+                currentPeriodStartDate.setFullYear(currentPeriodStartDate.getFullYear() + 1);
+            }
+            console.log(`Geração inputs PVG: ${inputsCriados ? 'OK' : 'Nenhum necessário.'}`);
+            if (inputsCriados) { console.log("Adicionando botão Calcular."); const bF=document.createElement('button'); bF.id='calcFinalBtn'; bF.className='br-button success mt-4 w-100'; bF.textContent='Calcular Indenização Corrigida'; bF.type='button'; bF.onclick=()=>calcularIndenizacaoAnualPorAniversario(doDate, dcDate, effectiveEndDate, areaOcupada); pvgInputsContainer.appendChild(bF); pvgInputsContainer.style.display='block';
+            } else { if (!algumPeriodoValidoParaPvg) { infoResultadoDiv.innerHTML += "<br><br><b>Nenhum período válido após filtros de prescrição/decadência. Sem indenização.</b>"; } else { infoResultadoDiv.innerHTML += "<br><br><b>Erro ao gerar campos PVG.</b>"; } pvgInputsContainer.style.display = 'none'; }
+        } catch (error) { console.error("Erro ao preparar cálculo:", error); exibirErro(error.message); }
+        finally { setLoading(false); console.log("--- prepararCalculo FINALIZADA ---"); }
+    }
+    async function calcularIndenizacaoAnualPorAniversario(dataInicioOcupacao, dataCiencia, dataFimEfetiva, area) { 
+        console.log("--- calcularIndenizacaoAnualPorAniversario INICIADA (COM Prescrição, Decadência e Correção IPCA) ---");
+        limparErroEInfoBasico(); setLoading(true, 'Validando PVGs...');
+        const btnFinal = document.getElementById('calcFinalBtn'); if(btnFinal) btnFinal.disabled = true; if(prepararBtn) prepararBtn.disabled = true;
+        console.log("Validando PVGs..."); let missingPvgs = []; const pvgInputs = pvgInputsContainer.querySelectorAll('input[type="number"]');
+        if (!pvgInputs || pvgInputs.length === 0) { exibirErro("Erro interno: Campos PVG não encontrados."); return; }
+        pvgInputs.forEach(i => { i.classList.remove('is-invalid'); });
+        pvgInputs.forEach(i => { const m=i.id.match(/pvgAno_(\d{4})/); const y=m?m[1]:'?'; if (!i.value){ missingPvgs.push(`PVG Ano ${y}`); i.classList.add('is-invalid');} else { const v=parseFloat(i.value); if(isNaN(v)||v<0){missingPvgs.push(`PVG Ano ${y}(inválido)`); i.classList.add('is-invalid');}} });
+        if (missingPvgs.length > 0) { alert("PVGs obrigatórios ou inválidos:\n- " + missingPvgs.join("\n- ")); setLoading(false); if(prepararBtn) prepararBtn.disabled = false; return; }
+        console.log("Validação PVGs OK."); setLoading(true, 'Calculando indenização (Presc/Dec/IPCA)...');
+        if(resultadoFinalDiv) { resultadoFinalDiv.innerHTML = ''; resultadoFinalDiv.style.display = 'none';}
+        let indenizacaoTotalCorrigida = 0; const dcMenos5AnosDate = new Date(dataCiencia); dcMenos5AnosDate.setFullYear(dcMenos5AnosDate.getFullYear() - 5); dcMenos5AnosDate.setHours(0,0,0,0);
+        const hojeMenos10AnosDate = new Date(DATA_ATUAL); hojeMenos10AnosDate.setFullYear(hojeMenos10AnosDate.getFullYear() - 10); hojeMenos10AnosDate.setHours(0,0,0,0);
+        if (isNaN(dcMenos5AnosDate.getTime()) || isNaN(hojeMenos10AnosDate.getTime())) { exibirErro("Erro interno ao calcular datas de corte."); return; }
+        let dataFinalCorrecaoDisplay = "N/A"; let dataFinalCorrecaoYYYYMM = null;
+        try {
+            const dataAtualTemp = new Date(); dataAtualTemp.setMonth(dataAtualTemp.getMonth() - 1);
+            if (dataAtualTemp.getMonth() === 11 && agora.getMonth() === 0) { dataAtualTemp.setFullYear(agora.getFullYear() -1); } else if (dataAtualTemp.getFullYear() < agora.getFullYear()) { dataAtualTemp.setFullYear(agora.getFullYear()); }
+            const mesFimNome = dataAtualTemp.toLocaleString('pt-BR', { month: 'long' }); const anoFim = dataAtualTemp.getFullYear();
+            dataFinalCorrecaoDisplay = `${mesFimNome}/${anoFim}`; dataFinalCorrecaoYYYYMM = `${anoFim}-${String(dataAtualTemp.getMonth() + 1).padStart(2, '0')}`;
+            console.log("Data final para correção IPCA:", dataFinalCorrecaoDisplay, `(${dataFinalCorrecaoYYYYMM})`);
+        } catch(e) { console.error("Erro ao determinar data final da correção:", e); exibirErro("Erro ao determinar data final para correção."); return; }
+        let detalhesHtml = `<div style="font-size: 0.9em; text-align: left; margin-bottom: 10px; padding-left: 5px;"><strong>Resumo:</strong><br><span class="info-line">Área Ocupada: <strong>${area} m²</strong></span><span class="info-line">Período Analisado: ${formatDDMMYYYY(dataInicioOcupacao)} a ${formatDDMMYYYY(dataFimEfetiva)} (${dataFimEfetiva < DATA_ATUAL ? 'Desocupação' : 'Atual'})</span><span class="info-line">Data de Ciência (Adm): ${formatDDMMYYYY(dataCiencia)}</span><span class="info-line">↳ Data Corte Prescrição (Ciência - 5a): <strong>${formatDDMMYYYY(dcMenos5AnosDate)}</strong></span><span class="info-line">↳ Data Corte Decadência (Atual - 10a): <strong>${formatDDMMYYYY(hojeMenos10AnosDate)}</strong></span></div><hr style="margin: 5px 0;">`;
+        const cachePVGLido = {};
+        try {
+            console.log("Iniciando loop de cálculo (Presc/Dec)..."); let periodIndex = 0; let currentPeriodStartDate = new Date(dataInicioOcupacao); let algumPeriodoCalculado = false;
+            while (currentPeriodStartDate < dataFimEfetiva) {
+                periodIndex++; let currentPeriodFullEndDate = new Date(currentPeriodStartDate); currentPeriodFullEndDate.setFullYear(currentPeriodStartDate.getFullYear() + 1); currentPeriodFullEndDate.setDate(currentPeriodFullEndDate.getDate() - 1); currentPeriodFullEndDate.setHours(0,0,0,0);
+                const pvgCalendarYear = currentPeriodStartDate.getFullYear(); detalhesHtml += `<div class="periodo-header">Aniversário ${periodIndex}: ${formatDDMMYYYY(currentPeriodStartDate)} a ${formatDDMMYYYY(currentPeriodFullEndDate)}</div>`;
+                const passouPrescricao = currentPeriodFullEndDate >= dcMenos5AnosDate; const passouDecadencia = currentPeriodFullEndDate >= hojeMenos10AnosDate; const includePeriod = passouPrescricao && passouDecadencia;
+                if (!includePeriod) { let motivo = ""; if (!passouPrescricao && !passouDecadencia) { motivo="[Desc: Prescrição(5a) E Decadência(10a)]"; } else if (!passouPrescricao) { motivo="[Desc: Prescrição(5a)]"; } else { motivo="[Desc: Decadência(10a)]"; } detalhesHtml += `<span class="descartado">${motivo}</span>\n<hr>`; currentPeriodStartDate.setFullYear(currentPeriodStartDate.getFullYear() + 1); continue; }
+                algumPeriodoCalculado = true; detalhesHtml += `<span class="info-line">Ano Ref. PVG: ${pvgCalendarYear}</span>`; const inputId = `pvgAno_${pvgCalendarYear}`; let pvgAnoPerM2_Digitado;
+                if(cachePVGLido.hasOwnProperty(pvgCalendarYear)){ pvgAnoPerM2_Digitado = cachePVGLido[pvgCalendarYear]; if(isNaN(pvgAnoPerM2_Digitado)) throw Error(`Cache PVG ${pvgCalendarYear} inválido.`);}
+                else{ const i=document.getElementById(inputId); if(!i) throw Error(`Input ${inputId} não achado.`); if(!i.value){ i.classList.add('is-invalid'); throw Error(`PVG Ano ${pvgCalendarYear} obrigatório.`);} pvgAnoPerM2_Digitado = parseFloat(i.value); if(isNaN(pvgAnoPerM2_Digitado) || pvgAnoPerM2_Digitado<0){ i.classList.add('is-invalid'); throw Error(`Valor PVG ${pvgCalendarYear} inválido.`);} cachePVGLido[pvgCalendarYear] = pvgAnoPerM2_Digitado;}
+                detalhesHtml += `<span class="info-line">PVG/m² Informado: <span class="valor-destaque">${pvgAnoPerM2_Digitado.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}</span></span>\n`;
+                let pvgCorrigido = pvgAnoPerM2_Digitado; let fatorCorrecaoAplicado = 1.0; let detalhesIPCA_HTML = ''; let aplicouCorrecao = false;
+                try {
+                    const mesInicio = currentPeriodStartDate.getMonth() + 1; const dataInicialCorrecao = `${pvgCalendarYear}-${String(mesInicio).padStart(2, '0')}`;
+                    if (dataInicialCorrecao < dataFinalCorrecaoYYYYMM) {
+                        setLoading(true, `Buscando IPCA (${dataInicialCorrecao} a ${dataFinalCorrecaoYYYYMM})...`);
+                        const rC = await corrigirValorPeloIPCA(pvgAnoPerM2_Digitado, dataInicialCorrecao, dataFinalCorrecaoYYYYMM);
+                        if(typeof rC.valorCorrigido==='number' && !isNaN(rC.valorCorrigido) && isFinite(rC.valorCorrigido) && typeof rC.fatorCorrecao==='number' && !isNaN(rC.fatorCorrecao) && isFinite(rC.fatorCorrecao) ){
+                            pvgCorrigido = rC.valorCorrigido; fatorCorrecaoAplicado = rC.fatorCorrecao; detalhesIPCA_HTML = rC.detalhesCalculo; aplicouCorrecao = true;
+                            const mIN = currentPeriodStartDate.toLocaleString('pt-BR',{month:'long'});
+                            detalhesHtml += `<span class="info-line">Correção IPCA aplicada de <span class="valor-destaque">${mIN}/${pvgCalendarYear}</span> até <span class="valor-destaque">${dataFinalCorrecaoDisplay}</span></span>`; detalhesHtml += `<span class="info-line">Fator IPCA: <span class="valor-destaque">${fatorCorrecaoAplicado.toFixed(6)}</span></span>`; detalhesHtml += `<span class="info-line">PVG/m² Corrigido: <span class="formula-resultado">${pvgCorrigido.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}</span></span>\n`;
+                            if(detalhesIPCA_HTML){ detalhesHtml+=detalhesIPCA_HTML; } console.log(`PVG ${pvgCalendarYear} corrigido: ${pvgCorrigido.toFixed(2)}`);
+                        } else { throw new Error("Resultado correção inválido."); } setLoading(true,'Calculando...');
+                    } else { console.log(`PVG ${pvgCalendarYear}: Correção não aplicável.`); detalhesHtml += `<span class="info-line">Correção IPCA: Não aplicável (recente)</span>\n`; }
+                } catch (error) { console.warn(`Falha Correção IPCA ${pvgCalendarYear}: ${error.message}. Usando nominal.`); detalhesHtml += `<span class="correcao-falha">[Aviso: Falha Correção IPCA (${error.message}). Usado nominal]</span>\n`; pvgCorrigido = pvgAnoPerM2_Digitado; fatorCorrecaoAplicado = 1.0; aplicouCorrecao = false; setLoading(true,'Calculando...');}
+                const vdpAnoCalculado = pvgCorrigido * area; const indenizacaoAnualPeriodo = 0.10 * vdpAnoCalculado;
+                let vdpStr = isNaN(vdpAnoCalculado) ? "[Erro VDP]" : vdpAnoCalculado.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}); let indenizacaoStr = isNaN(indenizacaoAnualPeriodo) ? "[Erro Indenização]" : indenizacaoAnualPeriodo.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+                detalhesHtml += `<span class="info-line">VDP Anual (PVG ${aplicouCorrecao?'Corrigido':'Nominal'} x Área): <span class="formula-resultado">${vdpStr}</span></span>`; detalhesHtml += `<span class="info-line">Indenização Anual (10% VDP ${aplicouCorrecao?'Corrigido':'Nominal'}): <span class="formula-resultado">${indenizacaoStr}</span></span>\n`;
+                if (isNaN(indenizacaoAnualPeriodo) || !isFinite(indenizacaoAnualPeriodo)) { throw new Error(`Falha cálculo final Período ${periodIndex}.`); }
+                indenizacaoTotalCorrigida += indenizacaoAnualPeriodo; detalhesHtml += `<span class="info-line" style="font-style: italic;">--> Valor adicionado à soma total.</span>\n`; detalhesHtml += `<hr>`;
+                currentPeriodStartDate.setFullYear(currentPeriodStartDate.getFullYear() + 1);
+            }
+            console.log("Loop de cálculo concluído."); let totalStr = "[Erro no Total]";
+            if (typeof indenizacaoTotalCorrigida === 'number' && !isNaN(indenizacaoTotalCorrigida) && isFinite(indenizacaoTotalCorrigida)) { totalStr = indenizacaoTotalCorrigida.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
+            console.log("Exibindo resultado final."); let resultadoHTML = "";
+            if (algumPeriodoCalculado || indenizacaoTotalCorrigida > 0) { resultadoHTML = `<strong>Indenização Total Devida (Corrigida pelo IPCA):</strong><span class="valor-total">${totalStr}</span> <div id="calculoDetalhado">${detalhesHtml}</div>`;
+            } else { resultadoHTML = `<strong>Indenização Total Devida:</strong><span class="valor-total">R$ 0,00</span><div id="calculoDetalhado">${detalhesHtml}<br><b>Nenhum período foi válido para cálculo após aplicação dos filtros de prescrição e decadência.</b></div>`; }
+            if(resultadoFinalDiv) { resultadoFinalDiv.innerHTML = resultadoHTML; resultadoFinalDiv.style.display = 'block';
+                console.log("Tentando mostrar exportButtonsContainer:", exportButtonsContainer);
+                if(exportButtonsContainer) { exportButtonsContainer.style.display = 'flex'; } else { console.error("exportButtonsContainer NÃO foi encontrado ao tentar exibi-lo!"); }
+            }
+            if (dataFinalCorrecaoDisplay !== "N/A") { setTimeout(() => { alert(`Cálculo de indenização concluído.\nA correção monetária pelo IPCA foi aplicada até ${dataFinalCorrecaoDisplay}, conforme último índice consolidado disponível pelo IBGE/BCB.`); }, 100);
+            } else if (algumPeriodoCalculado) { setTimeout(() => { alert(`Cálculo de indenização concluído.\nA correção monetária pode não ter sido aplicada corretamente devido a erro na data final.`); }, 100); }
+        } catch(error) { console.error("Erro fatal no cálculo final:", error); exibirErro(error.message); }
+        finally { console.log("Bloco finally calcularIndenizacao..."); setLoading(false); console.log("--- calcularIndenizacaoAnualPorAniversario FINALIZADA ---"); }
+    }
+    function validarDadosIPCA(dados, fonte) { 
+        if (!dados || !Array.isArray(dados)) { return { valido: false, mensagem: `Não foram encontrados dados válidos de ${fonte} (resposta não é array).` }; }
+        if (dados.length === 0) { return { valido: false, mensagem: `Não foram retornados dados de ${fonte} para o período solicitado (array vazio).` }; }
+        return { valido: true };
+    }
+    async function buscarDadosBCB(dataInicial, dataFinal) { 
+        console.log(`Buscando BCB: ${dataInicial} a ${dataFinal}`); const [anoInicial, mesInicial] = dataInicial.split('-'); const [anoFinal, mesFinal] = dataFinal.split('-');
+        if (isNaN(parseInt(anoInicial)) || isNaN(parseInt(mesInicial)) || isNaN(parseInt(anoFinal)) || isNaN(parseInt(mesFinal))) { throw new Error("Datas inválidas fornecidas para busca no BCB."); }
+        const dataInicialFormatada = `01/${mesInicial}/${anoInicial}`; let dataFinalFormatada;
+        try { const dataFimTemp = new Date(parseInt(anoFinal), parseInt(mesFinal), 0); const ultimoDiaMesFinal = String(dataFimTemp.getDate()).padStart(2, '0'); dataFinalFormatada = `${ultimoDiaMesFinal}/${mesFinal}/${anoFinal}`; } catch (e) { throw new Error("Não foi possível formatar a data final para a API do BCB."); }
+        console.log(`URL Params: ${dataInicialFormatada} a ${dataFinalFormatada}`); const url = `https://api.bcb.gov.br/dados/serie/bcdata.sgs.433/dados?formato=json&dataInicial=${dataInicialFormatada}&dataFinal=${dataFinalFormatada}`; console.log("URL BCB:", url);
+        try { const response = await fetch(url, { cache: "no-cache", mode: 'cors' }); const responseText = await response.text(); console.log("Resposta BCB (texto):", responseText.substring(0, 200) + (responseText.length > 200 ? '...' : ''));
+            if (!response.ok) { let eM = `Erro HTTP ${response.status}`; try { const eJ = JSON.parse(responseText); eM += `: ${eJ.title || eJ.message || responseText}`; } catch(e){ eM += `: ${responseText || response.statusText}`; } if (response.status === 404) { eM += " (Série/período inválido?)"; } throw new Error(`Erro busca BCB: ${eM}`); }
+            if (responseText.trim() === "" || responseText.trim() === "[]") { console.log("Dados BCB: 0 itens (resposta vazia)"); return []; } const data = JSON.parse(responseText); if (!Array.isArray(data)) { throw new Error("Resposta API BCB não é array."); } console.log(`Dados BCB recebidos: ${data.length} itens`);
+            return data.map(item => { if (!item || typeof item.data !== 'string' || typeof item.valor === 'undefined') { console.warn("Item inválido BCB:", item); return null; } const p = item.data.split('/'); if(p.length !== 3) { console.warn("Formato data inválido BCB:", item.data); return null; } const [d, m, a] = p; if(isNaN(parseInt(d))||isNaN(parseInt(m))||isNaN(parseInt(a))) { console.warn("Data não-numérica BCB:", item.data); return null; } return { D3C: `${a}${m.padStart(2,'0')}${d.padStart(2,'0')}`, V: item.valor, D3N: 'IPCA Mensal' }; }).filter(item => item !== null);
+        } catch (error) { console.error("Falha BCB:", error); throw new Error(`Falha busca/processamento BCB: ${error.message}`); }
+    }
+    async function calcularFatorCorrecaoIPCA(dataInicial, dataFinal) { 
+        console.log(`Calculando fator IPCA de ${dataInicial} a ${dataFinal}...`);
+        try {
+            const dadosBCB = await buscarDadosBCB(dataInicial, dataFinal); const validacaoBCB = validarDadosIPCA(dadosBCB, "BCB");
+            if (!validacaoBCB.valido && validacaoBCB.mensagem.includes("array vazio")) { console.warn(`Sem dados IPCA para ${dataInicial} a ${dataFinal}. Fator = 1.0.`); return { fator: 1.0, detalhes: `<div class="detalhe-ipca"><b>Correção IPCA (${dataInicial} a ${dataFinal}):</b><br><span style='font-style:italic; color:#6c757d;'>Não foram encontrados dados do índice no período informado. Fator aplicado: 1.000000</span></div>` }; }
+            if (!validacaoBCB.valido) { throw new Error(`Falha dados BCB: ${validacaoBCB.mensagem}`); }
+            dadosBCB.sort((a, b) => a.D3C.localeCompare(b.D3C)); let fatorCorrecao = 1.0; let dIPCA = `<div class="detalhe-ipca"><b>Detalhamento Correção IPCA (${dataInicial} a ${dataFinal}):</b><span style="font-size:0.85em;display:block;margin-bottom:5px;">Fonte: BCB (SGS 433)</span>Período: ${dadosBCB.length} meses<br><table style="width:100%;margin-top:10px;"><thead><tr><th>Mês/Ano</th><th>IPCA (%)</th><th>Fator Mensal</th><th>Fator Acumulado</th></tr></thead><tbody>`;
+            for (const item of dadosBCB) { const dt=item.D3C; const m=dt.substring(4,6); const a=dt.substring(0,4); const v=parseFloat(item.V); if (isNaN(v)) { console.warn(`Variação inválida ${m}/${a}: ${item.V}. Ignorando.`); dIPCA += `<tr><td>${m}/${a}</td><td colspan="3" style="color:red;font-style:italic;">Erro: Valor inválido (${item.V})</td></tr>`; continue; } const fM=1+v/100; fatorCorrecao*=fM; dIPCA += `<tr><td>${m}/${a}</td><td>${v.toFixed(2)}%</td><td>${fM.toFixed(6)}</td><td>${fatorCorrecao.toFixed(6)}</td></tr>`; }
+            dIPCA += `</tbody></table><div class="fator-final">Fator acumulado: <span class="formula-resultado">${fatorCorrecao.toFixed(6)}</span></div></div>`;
+            console.log(`Fator IPCA calculado: ${fatorCorrecao.toFixed(6)}`); return { fator: fatorCorrecao, detalhes: dIPCA };
+        } catch (error) { console.error("Erro calcular fator IPCA:", error); throw new Error(`Não foi possível calcular correção IPCA: ${error.message}`); }
+    }
+    async function corrigirValorPeloIPCA(valor, dataInicial, dataFinal) { 
+        console.log(`Corrigindo valor ${valor} de ${dataInicial} para ${dataFinal}`);
+        if (valor === 0) { return { valorCorrigido: 0, fatorCorrecao: 1.0, detalhesCalculo: '<div class="detalhe-ipca">Valor original R$ 0,00. Correção não aplicável.</div>' }; }
+        try { const r = await calcularFatorCorrecaoIPCA(dataInicial, dataFinal); const vC = valor * r.fator; if (isNaN(vC) || !isFinite(vC)){ throw new Error("Resultado da correção inválido (NaN/Infinito)."); } return { valorCorrigido: vC, fatorCorrecao: r.fator, detalhesCalculo: r.detalhes }; }
+        catch (error) { console.error("Erro corrigir valor IPCA:", error); throw error; }
+    }
+
+    // --- Funções de Exportação ---
+    function getPageHeaderHTMLForExport() {
+        const headerElement = document.querySelector('header.simple-header-spu');
+        if (headerElement) {
+            const logoText = headerElement.querySelector('.header-logo-text')?.innerText || 'SPU';
+            const ministryTextOriginal = headerElement.querySelector('.header-ministry')?.innerHTML || 'Ministério da Gestão e da Inovação<br>em Serviços Públicos';
+            const ministryTextForExport = ministryTextOriginal.replace(/<br\s*\/?>/gi, '<br style="mso-data-placement:same-cell;"/>'); // Tenta forçar quebra de linha no Excel
+            const titleMainText = headerElement.querySelector('.header-title-main')?.innerText || 'Calculadoras da Fiscalização';
+            const subtitleSpuText = headerElement.querySelector('.header-subtitle-spu')?.innerText || 'Secretaria do Patrimônio da União';
+
+            let headerForExport = `<table style="width:100%; border:none; border-collapse:collapse; font-family: Arial, sans-serif; margin-bottom:15px; font-size:10pt;">`;
+            headerForExport += `<tr>`;
+            headerForExport += `<td style="font-family: 'Segoe UI', Arial, sans-serif; font-size: 2.8em; font-weight: 600; color: #323130; vertical-align:center; padding-right:15px; border-right: 1px solid #c8c6c4;">${logoText}</td>`;
+            headerForExport += `<td style="font-family: 'Segoe UI', Arial, sans-serif; font-size: 0.9em; text-align: left; color: #605e5c; vertical-align:center; line-height:1.4; padding-left:15px;">${ministryTextForExport}</td>`;
+            headerForExport += `</tr>`;
+            headerForExport += `<tr><td colspan="2" style="padding-top:15px;"></td></tr>`; 
+            headerForExport += `<tr><td colspan="2" style="font-family: 'Segoe UI', Arial, sans-serif; font-size: 2em; font-weight: 600; text-align: left; color: #005A9E; padding-bottom:3px;">${titleMainText}</td></tr>`;
+            headerForExport += `<tr><td colspan="2" style="font-family: 'Segoe UI', Arial, sans-serif; font-size: 1em; text-align: left; color: #605e5c; padding-bottom:10px;">${subtitleSpuText}</td></tr>`;
+            headerForExport += `</table>`;
+            return headerForExport;
+        }
+        return "<h2>Cabeçalho da Calculadora</h2>";
+    }
+    
+    function getRelevantCSSForXLSExport() {
+        return `
+            body { font-family: Arial, sans-serif; line-height: 1.3; font-size:9pt; margin:10px; }
+            table { border-collapse: collapse; width: 100%; margin-bottom: 6px; }
+            th, td { border: 1px solid #dbdbdb; text-align: left; padding: 4px; vertical-align: top; word-wrap: break-word; }
+            th { background-color: #f0f0f0; font-weight: bold; }
+            strong, b { font-weight: bold; }
+            .valor-total { font-size: 1.05em; font-weight: bold; }
+            #calculoDetalhado { font-size: 0.9em; line-height: 1.25; white-space: pre-wrap; margin-top: 6px; text-align: left; border: 1px solid #e0e0e0; padding: 10px; background-color:#fdfdfd; }
+            .periodo-header { font-weight: bold; background-color: #e9ecef; padding: 4px 6px; margin-top: 5px; margin-bottom: 3px; font-size: 0.95em; border: 1px solid #ddd; }
+            .info-line { padding-left: 5px; margin-bottom: 2px; font-size: 0.9em; }
+            .descartado { color: #c00000; font-style: italic; }
+            .correcao-falha { color: #c55a11; font-style: italic; }
+            .valor-destaque { font-weight: bold; color: #0056b3; }
+            .formula-resultado { font-weight: bold; color: #198754; }
+            hr { margin: 6px 0; border: 0; border-top: 1px solid #b0b0b0; }
+            .detalhe-ipca { background-color: #f8f8f8; padding: 6px; margin: 5px 0 5px 5px; border-left: 2px solid #4CAF50; font-size: 0.85em;}
+            .detalhe-ipca b { font-size: 0.9em; display: block; margin-bottom: 2px; }
+            .detalhe-ipca table { width: 100%; margin-top: 5px; font-size: 0.9em; }
+            .detalhe-ipca th, .detalhe-ipca td { border: 1px solid #d0d0d0; padding: 2px 4px; text-align: center; }
+            .detalhe-ipca th { background-color: #e8e8e8; font-weight: bold; }
+            .detalhe-ipca .fator-final { text-align: right; margin-top: 5px; font-weight: bold; font-size: 0.9em; }
+            #resultadoFinalIndenizacao > strong { font-size: 1.1em; display: block; margin-bottom: 5px; color: #0a3622;}
+            #resultadoFinalIndenizacao > .valor-total { font-size: 1.1em; display: block; margin-bottom: 10px; color: #198754;}
+        `;
+    }
+
+    function exportToXLS() {
+        if (!resultadoFinalDiv || resultadoFinalDiv.style.display === 'none') {
+            alert("Não há resultado para exportar."); return;
+        }
+        setLoading(true, "Exportando para XLS...");
+        
+        const pageHeaderHTML = getPageHeaderHTMLForExport();
+        const resultCSS = getRelevantCSSForXLSExport();
+        const resultadoClone = resultadoFinalDiv.cloneNode(true);
+        const calculoDetalhadoClone = resultadoClone.querySelector('#calculoDetalhado');
+        if (calculoDetalhadoClone) {
+            calculoDetalhadoClone.style.maxHeight = 'none';
+            calculoDetalhadoClone.style.overflowY = 'visible';
+            calculoDetalhadoClone.style.backgroundColor = ''; 
+            calculoDetalhadoClone.style.border = '';
+            calculoDetalhadoClone.style.padding = '';
+        }
+        resultadoClone.style.backgroundColor = '';
+        resultadoClone.style.borderColor = '';
+        resultadoClone.style.border = '';
+        resultadoClone.style.padding = '';
+        resultadoClone.style.marginTop = '0';
+
+        let htmlContent = `
+            <html>
+            <head>
+                <meta charset='utf-8'>
+                <style type="text/css">${resultCSS}</style>
+            </head>
+            <body>
+                ${pageHeaderHTML}
+                <hr style="margin: 15px 0; border-top: 1px solid #555;">
+                ${resultadoClone.innerHTML}
+            </body></html>`;
+        
+        const blob = new Blob([htmlContent], { type: 'application/vnd.ms-excel;charset=utf-8' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = 'Calculo_Indenizacao_SPU.xls';
+        document.body.appendChild(link); link.click(); document.body.removeChild(link); URL.revokeObjectURL(link.href);
+        setLoading(false);
+    }
+
+    function exportToPDF() {
+        if (!resultadoFinalDiv || resultadoFinalDiv.style.display === 'none') {
+            alert("Não há resultado para imprimir/salvar como PDF.");
+            setLoading(false); 
+            return;
+        }
+        
+        console.log("Preparando para impressão (Salvar como PDF)...");
+        setLoading(true, "Preparando impressão..."); 
+
+        if (exportButtonsContainer) {
+            exportButtonsContainer.style.display = 'none';
+        }
+        
+        setTimeout(() => {
+            window.print();
+            
+            if (exportButtonsContainer) {
+                if (resultadoFinalDiv.style.display !== 'none') { 
+                     exportButtonsContainer.style.display = 'flex';
+                }
+            }
+            setLoading(false); 
+        }, 100); 
+    }
+
+    // --- Inicialização ---
+    if (prepararBtn) {
+        prepararBtn.addEventListener('click', prepararCalculo);
+        console.log("Listener adicionado a Preparar.");
+    } else {
+        console.error("Botão Preparar (prepararBtn) não encontrado.");
+        if (errorDiv) { exibirErro("Configuração inicial falhou: Botão 'Preparar' não localizado."); }
+    }
+    if (exportXLSBtn) {
+        exportXLSBtn.addEventListener('click', exportToXLS);
+        console.log("Listener adicionado ao botão Exportar XLS.");
+    } else {
+        console.error("Botão Exportar XLS (exportXLSBtn) não encontrado para adicionar listener.");
+    }
+    if (exportPDFBtn) {
+        exportPDFBtn.addEventListener('click', exportToPDF); 
+        console.log("Listener adicionado ao botão Imprimir/Salvar como PDF.");
+    } else {
+        console.error("Botão Imprimir/Salvar como PDF (exportPDFBtn) não encontrado para adicionar listener.");
+    }
+    console.log("--- Script inicializado v1.3.10 (Cabeçalho Corrigido e Impressão Nativa) ---");
+
+} else {
+    console.log("Script da Calculadora de Indenização já foi inicializado. Evitando re-execução.");
+}
+</script>
+
+</body>
+</html>
